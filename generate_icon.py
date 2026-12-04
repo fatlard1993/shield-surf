@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
-"""Generate Shield Surf's mod menu icon: a shield riding down a stone slope.
+"""Generate Shield Surf's mod menu icon: Steve crouched on a shield, riding it
+down a grassy hillside like a surfboard, a spray of grass and dirt kicked up
+off its tail.
+
+The shield is vanilla's plain shield face (its wooden planks and iron rim, cut
+from the entity texture), turned on its side and run down the slope so its
+face shows. The rider is built from the default Steve skin: front of head,
+body and legs, arms out for balance, knees bent in a wide surfer's stance with
+the downhill leg reaching further. The hill is grass block side over dirt, cut
+in steps on the same slope. Everything sits on one 64 pixel grid drawn at x2.
 
 Pure stdlib PNG reader and writer (zlib + struct) so it runs without Pillow,
 the same script generated art approach as the rest of the suite. Deterministic:
@@ -8,6 +17,7 @@ vanilla Minecraft jar and scaled nearest neighbour, never smoothed.
 
 Usage: python3 generate_icon.py [path/to/minecraft.jar]
 """
+
 
 import glob
 import os
@@ -192,56 +202,153 @@ def scale(pixels, n):
     """Nearest neighbour only: these are pixel textures, never smooth them."""
     return [[px for px in row for _ in range(n)] for row in pixels for _ in range(n)]
 
-def shade(px, factor):
-    return (min(255, int(px[0] * factor)), min(255, int(px[1] * factor)),
-            min(255, int(px[2] * factor)), px[3])
+
+def paste(canvas, sprite, left, top):
+    """Lay a sprite on the canvas, its transparent pixels left out."""
+    for y, row in enumerate(sprite):
+        for x, px in enumerate(row):
+            if px[3] > 0 and 0 <= top + y < len(canvas) and 0 <= left + x < len(canvas[0]):
+                canvas[top + y][left + x] = px
 
 
-GRASS_TINT = (0x7C, 0xBD, 0x6B)
-DUST = (0xB4, 0xB4, 0xB4, 0xFF)
+def crop(pixels, left, top, width, height):
+    return [row[left:left + width] for row in pixels[top:top + height]]
 
 
-def tint(px, rgb):
-    return (px[0] * rgb[0] // 255, px[1] * rgb[1] // 255, px[2] * rgb[2] // 255, px[3])
+def solid(width, height, colour):
+    return [[colour] * width for _ in range(height)]
 
 
-def ground_from(x):
-    """The first row that is ground in column x: a slope falling to the right."""
-    return 4 + (x * 7) // 10
+def outline(canvas, colour):
+    """A one pixel rim round everything opaque, so a shape holds its edge when
+    the mod menu draws the icon at 32px."""
+    h, w = len(canvas), len(canvas[0])
+    out = [row[:] for row in canvas]
+    for y in range(h):
+        for x in range(w):
+            if canvas[y][x][3]:
+                continue
+            if any(0 <= y + dy < h and 0 <= x + dx < w and canvas[y + dy][x + dx][3]
+                   for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1))):
+                out[y][x] = colour
+    return out
+
+
+def rot_cw(s):
+    """Quarter turn clockwise: the sprite's top row becomes its right column."""
+    return [list(r) for r in zip(*s[::-1])]
+
+
+def rot_ccw(s):
+    return [list(r) for r in zip(*s)][::-1]
+
+
+def shear_down(s, every):
+    """Shift each column down one pixel per `every` columns,
+    so a flat sprite follows a slope without losing any of its pixels."""
+    h, w = len(s), len(s[0])
+    drop = (w - 1) // every
+    out = [[CLEAR] * w for _ in range(h + drop)]
+    for x in range(w):
+        d = x // every
+        for y in range(h):
+            out[y + d][x] = s[y][x]
+    return out
+
+
+def shear_side(s, every, left):
+    """Shift each row sideways one pixel per `every` rows, for a leg kicked out."""
+    h, w = len(s), len(s[0])
+    lean = (h - 1) // every
+    out = [[CLEAR] * (w + lean) for _ in range(h)]
+    for y in range(h):
+        d = y // every
+        off = lean - d if left else d
+        for x in range(w):
+            out[y][x + off] = s[y][x]
+    return out
+
+
+def stretch(s, row, extra):
+    """Repeat one row `extra` times, to lengthen a limb."""
+    return s[:row] + [s[row]] * extra + s[row:]
+
+
+SKY = (0x8E, 0xB9, 0xF0, 0xFF)
+RIM = (0x1A, 0x1A, 0x1E, 0xFF)
+
+SLOPE = 2     # the hill drops one pixel every SLOPE columns
+N = 64        # the picture's grid, drawn at x2
+HILL_TOP = 34  # the hill's row at the left edge
+TAIL = 20     # column of the board's uphill end
+
+
+def hill(x):
+    return HILL_TOP + x // SLOPE
+
+
+def shield_board():
+    """The shield face on its side, its length sheared onto the slope."""
+    face = crop(vanilla("entity/shield/shield_base_nopattern.png"), 1, 1, 12, 22)
+    return shear_down(rot_ccw(face), SLOPE)
+
+
+def rider():
+    """Steve from the front in a surfer's crouch: arms out along the slope,
+    knees bent (three rows of each leg left out) and kicked wide, the downhill
+    leg four rows longer so both feet reach the board."""
+    skin = vanilla("entity/player/wide/steve.png")
+    head = crop(skin, 8, 8, 8, 8)
+    body = crop(skin, 20, 20, 8, 12)
+    right_arm = shear_down(rot_cw(crop(skin, 44, 20, 4, 12)), 3)
+    left_arm = shear_down(rot_ccw(crop(skin, 36, 52, 4, 12)), 3)
+    right_leg = crop(skin, 4, 20, 4, 12)
+    right_leg = shear_side(right_leg[:4] + right_leg[7:], 2, left=True)
+    left_leg = crop(skin, 20, 52, 4, 12)
+    left_leg = shear_side(stretch(left_leg[:4] + left_leg[7:], 4, 4), 2, left=False)
+    fig = solid(40, 40, CLEAR)
+    cx = 16  # the body's left column
+    paste(fig, right_leg, cx - (len(right_leg[0]) - 4), 20)
+    paste(fig, left_leg, cx + 4, 20)
+    paste(fig, body, cx, 8)
+    paste(fig, right_arm, cx - 12, 8)
+    paste(fig, left_arm, cx + 8, 8)
+    paste(fig, head, cx, 0)
+    return fig
+
+
+# Clods thrown up behind the tail: (dx, dy, size, grass or dirt), bigger
+# near the board and thinning out as they fly back.
+CLODS = [(-2, -1, 3, "g"), (-6, -4, 3, "d"), (-4, -9, 2, "g"), (-10, -7, 2, "g"),
+         (-9, -13, 2, "d"), (-14, -10, 2, "g"), (-1, -6, 2, "d"), (-13, -16, 1, "g"),
+         (-17, -13, 1, "d"), (-17, -8, 1, "g"), (-6, -15, 1, "d"), (-12, -3, 1, "d")]
 
 
 def build_icon():
-    """A hillside of stone under grass, and a shield lying flat on it the way a
-    surfer's would, oak planks with an iron boss, dust kicked up behind."""
-    stone = vanilla("block/stone.png")
-    grass = vanilla("block/grass_block_top.png")
-    planks = vanilla("block/oak_planks.png")
-    iron = vanilla("block/iron_block.png")
+    canvas = solid(N, N, SKY)
+    grass = vanilla("block/grass_block_side.png")
+    dirt = vanilla("block/dirt.png")
+    for x in range(N):
+        top = hill(x)
+        for y in range(top, N):
+            d = y - top
+            canvas[y][x] = grass[d][x % 16] if d < 16 else dirt[d % 16][x % 16]
 
-    icon = [[CLEAR for _ in range(16)] for _ in range(16)]
-    for x in range(16):
-        top = ground_from(x)
-        for y in range(top, 16):
-            icon[y][x] = tint(grass[y][x], GRASS_TINT) if y == top else stone[y][x]
+    figure = solid(N, N, CLEAR)
+    board_top = hill(TAIL) - 12
+    paste(figure, shield_board(), TAIL, board_top)
+    paste(figure, rider(), TAIL - 10, board_top - 23)
+    paste(canvas, outline(figure, RIM), 0, 0)
 
-    # The shield: two pixels thick, lying along the slope from x=6 to x=11, with
-    # the iron boss in its middle and a darker rim at either end.
-    for x in range(6, 12):
-        top = ground_from(x)
-        icon[top - 1][x] = shade(planks[2][x], 0.95)
-        icon[top - 2][x] = planks[1][x]
-    for x in (6, 11):
-        icon[ground_from(x) - 1][x] = shade(planks[2][x], 0.6)
-        icon[ground_from(x) - 2][x] = shade(planks[1][x], 0.6)
-    icon[ground_from(8) - 3][8] = iron[3][3]
-    icon[ground_from(9) - 3][9] = iron[3][4]
-
-    # Dust trailing up-slope behind the shield.
-    for x, lift in ((5, 2), (4, 2), (3, 3), (2, 3)):
-        icon[ground_from(x) - lift][x] = DUST
-    icon[ground_from(4) - 3][4] = DUST
-
-    return scale(icon, 8)
+    green = [grass[0][i] for i in range(16)]
+    brown = [dirt[i][i] for i in range(16)]
+    tx, ty = TAIL - 2, hill(TAIL) - 7
+    for i, (dx, dy, size, kind) in enumerate(CLODS):
+        colour = (green if kind == "g" else brown)[(i * 5) % 16]
+        for yy in range(size):
+            for xx in range(size):
+                canvas[ty + dy + yy][tx + dx + xx] = colour
+    return scale(canvas, 2)
 
 
 if __name__ == "__main__":
