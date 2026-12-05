@@ -1,14 +1,14 @@
 package justfatlard.shield_surf.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import justfatlard.shield_surf.Boards;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * What a board needs from the entity rules: to ride a player, and to be seen only by its viewers.
@@ -25,9 +25,13 @@ public abstract class BoardMixin {
 		return savable || Boards.isBoard((Entity) (Object) this);
 	}
 
-	@Inject(method = "broadcastToPlayer", at = @At("HEAD"), cancellable = true)
-	private void shieldSurf$boardForItsViewers(ServerPlayer player, CallbackInfoReturnable<Boolean> cir) {
+	/**
+	 * Asked for every entity and every player tracking it, so it allocates nothing: the answer is
+	 * turned from yes to no on the way out, never through a cancellable inject.
+	 */
+	@ModifyReturnValue(method = "broadcastToPlayer", at = @At("RETURN"))
+	private boolean shieldSurf$boardForItsViewers(boolean original, @Local(argsOnly = true) ServerPlayer player) {
 		Entity self = (Entity) (Object) this;
-		if (self instanceof Display.ItemDisplay && !Boards.shows(self, player)) cir.setReturnValue(false);
+		return original && !(self instanceof Display.ItemDisplay && !Boards.shows(self, player));
 	}
 }
