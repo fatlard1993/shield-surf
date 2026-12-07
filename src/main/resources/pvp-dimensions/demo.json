@@ -1,5 +1,6 @@
 {
   "demo": {
+    "guide": { "name": "Surfer", "disguise": "minecraft:villager" },
     "name": "Shield Surf",
     "icon": "minecraft:shield",
     "about": [
