@@ -3,6 +3,9 @@
 		"Raise a shield while you are in the air and you land on it and ride. Hold it up to keep riding, lower it to stop. Every drop adds speed, flat ground bleeds it off, and the shield wears on hard ground. Sand, snow and ice are free."
 	],
 	"versions": {
+		"1.0.5": [
+			"The demo's guide is Surfer as a villager, where npcd is installed."
+		],
 		"1.0.4": [
 			"Builds against Fabric API 0.168.0 and Loader 0.20.1, the suite's pin."
 		],
