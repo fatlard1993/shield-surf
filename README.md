@@ -13,7 +13,7 @@ A Fabric mod for riding a shield down a hill, the way Link does. Jump, raise you
 
 ## Wear
 
-Riding costs the shield a point of durability every half second on hard ground, until it breaks under you. Sand, snow and ice are free: the shield slides on them without scraping. An op can turn the wear off in Pandorical's server settings.
+Riding costs the shield a point of durability every half second on hard ground, until it breaks under you. Sand, snow and ice are free: the shield slides on them without scraping, and that counts the slabs, stairs and walls cut from packed ice bricks. An op can turn the wear off in Pandorical's server settings.
 
 ## Advancements
 

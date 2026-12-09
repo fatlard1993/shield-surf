@@ -18,6 +18,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -220,10 +221,21 @@ public final class Rides {
 
 	private static void wear(ServerPlayer player, BlockState ground) {
 		if (!ShieldSurf.wears(player)) return;
-		if (ground.is(BlockTags.SAND) || ground.is(BlockTags.SNOW) || ground.is(BlockTags.ICE)) return;
+		if (!scrapes(ground)) return;
 
 		ItemStack shield = player.getUseItem();
 		shield.hurtAndBreak(1, player, player.getUsedItemHand());
 		if (shield.isEmpty()) Awards.wornThrough(player);
+	}
+
+	/**
+	 * Whether riding over this block costs the shield anything. Sand, snow and ice are free, and ice
+	 * means the whole family: vanilla's ice tag holds packed ice bricks but not the slabs, stairs and
+	 * walls cut from them, which slide just the same under a shield.
+	 */
+	public static boolean scrapes(BlockState ground) {
+		return !(ground.is(BlockTags.SAND) || ground.is(BlockTags.SNOW) || ground.is(BlockTags.ICE)
+			|| ground.is(Blocks.PACKED_ICE_BRICK_SLAB) || ground.is(Blocks.PACKED_ICE_BRICK_STAIRS)
+			|| ground.is(Blocks.PACKED_ICE_BRICK_WALL));
 	}
 }
