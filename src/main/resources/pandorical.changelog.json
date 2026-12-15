@@ -2,6 +2,7 @@
 	"overview": [
 		"Raise a shield while you are in the air and you land on it and ride. Hold it up to keep riding, lower it to stop. Every drop adds speed, flat ground bleeds it off, and the shield wears on hard ground. Sand, snow and ice are free."
 	],
+	"group": "Getting around",
 	"versions": {
 		"1.0.7": [
 			"Packed ice brick slabs, stairs and walls ride free of wear, like the bricks and the rest of the ice."

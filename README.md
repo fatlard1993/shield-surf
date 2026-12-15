@@ -20,14 +20,16 @@ Riding costs the shield a point of durability every half second on hard ground, 
 - **Shield Surfer**: ride a shield forty blocks without stopping.
 - **Worn Through**: ride a shield until there is nothing left of it.
 
-## Pandorical
+## For server owners
+
+### Pandorical
 
 Shield Surf runs server-side, and Pandorical is required on the server: it is where the wear setting lives. Players need nothing installed, not even Pandorical. A player on a Pandorical client sees the setting in the mod menu; everyone rides the same.
 
-## Development
+### Development
 
 Installing, and how the ride is built out of the game's own movement attributes, is in [DEVELOPMENT.md](DEVELOPMENT.md).
 
-## License
+### License
 
 MIT, see [LICENSE](LICENSE).
