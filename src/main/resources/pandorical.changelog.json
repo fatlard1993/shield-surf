@@ -14,7 +14,6 @@
 			"The demo's guide is Surfer as a villager, where npcd is installed."
 		],
 		"1.0.3": [
-			"A mod menu icon: steve crouched on a shield, surfing it down a grassy hillside with grass and dirt spraying off its tail.",
 			"Deciding who is shown a board no longer builds a callback object for every entity each player tracks."
 		],
 		"1.0.2": [
