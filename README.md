@@ -1,6 +1,6 @@
 # Shield Surf
 
-A Fabric mod for riding a shield down a hill, the way Link does. Jump, raise your shield while you are in the air, and you land on it and slide. Hold it up to keep riding; lower it to stop.
+Ride a shield down a hill, the way Link does. Jump, raise your shield while you are in the air, and you land on it and slide. Hold it up to keep riding; lower it to stop.
 
 ## Riding
 
