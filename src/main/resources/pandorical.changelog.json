@@ -13,15 +13,11 @@
 		"1.0.5": [
 			"The demo's guide is Surfer as a villager, where npcd is installed."
 		],
-		"1.0.3": [
-			"Deciding who is shown a board no longer builds a callback object for every entity each player tracks."
-		],
 		"1.0.2": [
 			"The shield is under your feet while you ride: look down and you are standing on it, and everyone watching sees it too. Before, there was little to show a ride had started at all."
 		],
 		"1.0.1": [
-			"A demo to play in PvP Dimensions' onboarding.",
-			"A long ride asks for its advancement once, not every tick past forty blocks."
+			"A demo to play in PvP Dimensions' onboarding."
 		],
 		"1.0.0": [
 			"Shield surfing. Jump, raise a shield, land on it and ride it down the hill.",
