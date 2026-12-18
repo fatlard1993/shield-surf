@@ -4,6 +4,8 @@
 
 Ride a shield down a hill, the way Link does. Jump, raise your shield while you are in the air, and you land on it and slide. Hold it up to keep riding; lower it to stop.
 
+![A rider crouched on a wooden shield laid flat like a board, partway down a snowy hillside](screenshots/riding.jpg)
+
 ## Riding
 
 - **Any shield** will do, in either hand: anything that blocks a hit can be ridden.
