@@ -1,5 +1,7 @@
 # Shield Surf
 
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/shield-surf"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+
 Ride a shield down a hill, the way Link does. Jump, raise your shield while you are in the air, and you land on it and slide. Hold it up to keep riding; lower it to stop.
 
 ## Riding
