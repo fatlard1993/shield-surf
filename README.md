@@ -26,7 +26,7 @@ Riding costs the shield a point of durability every half second on hard ground, 
 
 ### Pandorical
 
-Shield Surf runs server-side, and Pandorical is required on the server: it is where the wear setting lives. Players need nothing installed, not even Pandorical. A player on a Pandorical client sees the setting in the mod menu; everyone rides the same.
+Shield Surf runs server-side, beside [Fabric API](https://modrinth.com/mod/fabric-api), and [Pandorical](https://github.com/fatlard1993/pandorical) is required on the server: it is where the wear setting lives. Players need nothing installed, not even Pandorical. A player on a Pandorical client sees the setting in the mod menu; everyone rides the same.
 
 ### Development
 
