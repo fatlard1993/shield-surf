@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -250,6 +251,8 @@ public final class Rides {
 			Vec3 kicked = along.scale(gained / speed);
 			player.setDeltaMovement(kicked.x, 0, kicked.z);
 			player.needsSync = true;
+			// That tells whoever is watching. The rider's own client moves them, and hears of it only from this.
+			player.connection.send(new ClientboundSetEntityMotionPacket(player));
 		}
 
 		if (!ride.landed || drop >= HARD_LANDING) {
