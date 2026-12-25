@@ -3,9 +3,9 @@ package justfatlard.shield_surf;
 import justfatlard.pandorical.api.PandoricalApi;
 import justfatlard.pandorical.api.SettingsApi;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,7 +25,8 @@ public class ShieldSurf implements ModInitializer {
 		Boards.register();
 		ServerTickEvents.END_SERVER_TICK.register(Rides::tick);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> Boards.clear());
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Rides.forget(handler.getPlayer()));
+		// Not DISCONNECT, which can come on the network's thread: getting off takes boards out of the world.
+		ServerPlayerEvents.LEAVE.register(Rides::forget);
 
 		LOGGER.info("Loaded shield-surf");
 	}
