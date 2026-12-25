@@ -19,6 +19,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -30,7 +31,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The pictures for the readme and the mod page: a rider crouched on a shield partway down a hillside,
- * seen from the side as everyone watching a ride sees one, and the same rider towed behind a horse.
+ * seen from the side as everyone watching a ride sees one, and the same rider towed behind a horse and
+ * behind a boat.
  *
  * <p>The test's one player is the camera, and a camera cannot watch itself from the side. So the
  * rider is a mannequin crouched as a rider crouches, and the board under it is the one this mod lays
@@ -109,6 +111,7 @@ public final class Showcase implements FabricClientGameTest {
 			Pictures.shoot(context, connection, "riding");
 
 			towed(context, server, connection);
+			afloat(context, server, connection);
 		}
 	}
 
@@ -162,6 +165,44 @@ public final class Showcase implements FabricClientGameTest {
 		Pictures.look(server, from, middle);
 		Pictures.settle(context, connection);
 		Pictures.shoot(context, connection, "towed");
+	}
+
+	/** The same rider again, on open water behind a boat with somebody in it. */
+	private static void afloat(ClientGameTestContext context, TestServerContext server, TestServerConnection connection) {
+		BlockPos sea = server.computeOnServer(s -> {
+			ServerLevel level = s.overworld();
+			for (String biome : new String[] {"minecraft:lukewarm_ocean", "minecraft:warm_ocean", "minecraft:ocean", "minecraft:cold_ocean", "minecraft:deep_ocean"}) {
+				BlockPos found = Pictures.near(level, connection.getServerPlayer().blockPosition(), biome);
+				if (found != null) return found.atY(level.getSeaLevel());
+			}
+			return null;
+		});
+		if (sea == null) throw new AssertionError("no sea to be towed across");
+		server.runCommand("tp @a %d %d %d".formatted(sea.getX(), sea.getY() + 15, sea.getZ()));
+		Pictures.settle(context, connection);
+
+		Vec3 rider = Vec3.atBottomCenterOf(sea);
+		Vec3 ahead = rider.add(5, 0, 0);
+		server.runOnServer(s -> {
+			ServerLevel level = s.overworld();
+			for (Vec3 at : new Vec3[] {rider, ahead}) {
+				BlockPos under = BlockPos.containing(at).below();
+				if (!level.getBlockState(under).is(Blocks.WATER)) throw new AssertionError("no open water at " + under + ": " + level.getBlockState(under));
+			}
+			Mannequin surfer = sled(s, rider, EAST);
+			AbstractBoat boat = EntityTypes.OAK_BOAT.create(level, EntitySpawnReason.COMMAND);
+			if (boat == null) throw new AssertionError("no boat");
+			boat.snapTo(ahead.x, ahead.y - 0.45, ahead.z, EAST, 0F);
+			level.addFreshEntity(boat);
+			mannequin(s, ahead, EAST, "standing").startRiding(boat, true, false);
+			boat.setLeashedTo(surfer, true);
+		});
+		context.waitTicks(40);
+
+		Vec3 middle = rider.add(ahead).scale(0.5).add(0, 0.7, 0);
+		Pictures.look(server, middle.add(-1.5, 2, 6), middle);
+		Pictures.settle(context, connection);
+		Pictures.shoot(context, connection, "afloat");
 	}
 
 	/** Somebody crouched on a shield at a spot, as everyone watching a ride sees them. */

@@ -5,7 +5,7 @@
       "id": "minecraft:lead"
     },
     "title": "Sleigh Ride",
-    "description": "Ride a shield a hundred blocks behind somebody else's horse, on a lead",
+    "description": "Be towed a hundred blocks on a shield, in one ride",
     "frame": "goal",
     "show_toast": true,
     "announce_to_chat": true

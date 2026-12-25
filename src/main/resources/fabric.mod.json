@@ -30,6 +30,9 @@
 		"pandorical": ">=15.0.0",
 		"fabric-api": "${fabricApiVersion}"
 	},
+	"suggests": {
+		"big-boats-justfatlard": "*"
+	},
 	"custom": {
 		"modmenu": {
 			"links": {

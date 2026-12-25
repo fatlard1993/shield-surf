@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -29,7 +30,8 @@ import net.minecraft.world.phys.Vec3;
  * stays up and they keep moving. The player's own client moves them, so the ride is built out of
  * the three movement attributes the server syncs to it: friction, step height and air drag. Nothing
  * here moves a player directly except the kick on landing, which is one velocity packet, and the pull
- * of a lead tied to a ridden horse: see {@link Tow}.
+ * of a lead tied to a ridden horse or boat: see {@link Tow}. Water ends a ride, except on the end of a
+ * lead: see {@link Wake}.
  */
 public final class Rides {
 	private Rides() {}
@@ -42,8 +44,8 @@ public final class Rides {
 	/** No stepping up. A rise is a wall, so a slope is only ever ridden down. */
 	private static final AttributeModifier NO_STEP =
 		new AttributeModifier(RIDING, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-	/** Behind a horse, as high a step as the horse takes, or every rise it trots over would stop the rider dead. */
-	private static final AttributeModifier HORSE_STEP =
+	/** On a lead, as high a step as the horse takes, or every rise it trots over would stop the rider dead. */
+	private static final AttributeModifier TOWED_STEP =
 		new AttributeModifier(RIDING, 0.4, AttributeModifier.Operation.ADD_VALUE);
 	/** Thinner air, so a hop or a drop keeps most of its speed instead of losing a tenth a tick. */
 	private static final AttributeModifier THIN_AIR =
@@ -59,6 +61,9 @@ public final class Rides {
 	private static final int STILL_TICKS = 10;
 	/** Faster than this on the ground kicks the ground up behind. */
 	private static final double DUST_SPEED = 0.2;
+	/** Off the lead, a shield slower than this no longer skims the water, and sinks. */
+	private static final double SINKING_SPEED = 0.15;
+	private static final int SWISH_EVERY_TICKS = 8;
 	private static final int WEAR_EVERY_TICKS = 10;
 	/** A drop this far lands with a thud even mid-ride. */
 	private static final double HARD_LANDING = 1.5;
@@ -84,6 +89,9 @@ public final class Rides {
 		boolean towed;
 		double towedDistance;
 		boolean longTowAwarded;
+		final Wake wake = new Wake();
+		/** Held up by water: on a lead, and off it for as long as the speed it gave them lasts. */
+		boolean afloat;
 		Vec3 lastPos;
 	}
 
@@ -142,7 +150,9 @@ public final class Rides {
 	}
 
 	private static void end(ServerPlayer player) {
-		if (rides.remove(player.getUUID()) == null) return;
+		Ride ride = rides.remove(player.getUUID());
+		if (ride == null) return;
+		ride.wake.lift(player);
 		Boards.lift(player);
 		release(player, Attributes.FRICTION_MODIFIER);
 		release(player, Attributes.STEP_HEIGHT);
@@ -171,10 +181,12 @@ public final class Rides {
 		}
 
 		tow(player, ride, moved);
+		skim(player, ride);
 
 		Boards.follow(player, player.getKnownMovement(), player.getUseItem());
 
-		boolean onGround = player.onGround();
+		boolean onWater = ride.wake.bears(player);
+		boolean onGround = onWater || player.onGround();
 		if (!onGround) {
 			ride.still = 0;
 		} else {
@@ -192,8 +204,8 @@ public final class Rides {
 				}
 			} else {
 				ride.still = 0;
-				BlockState ground = player.getBlockStateOn();
-				if (speed > DUST_SPEED) dust(player, ground, motion);
+				BlockState ground = onWater ? Blocks.WATER.defaultBlockState() : player.getBlockStateOn();
+				if (speed > DUST_SPEED) dust(player, ride, ground, motion);
 				if (++ride.groundTicks % WEAR_EVERY_TICKS == 0) wear(player, ground);
 			}
 		}
@@ -205,7 +217,7 @@ public final class Rides {
 		if (towed != ride.towed) {
 			ride.towed = towed;
 			release(player, Attributes.STEP_HEIGHT);
-			hold(player, Attributes.STEP_HEIGHT, towed ? HORSE_STEP : NO_STEP);
+			hold(player, Attributes.STEP_HEIGHT, towed ? TOWED_STEP : NO_STEP);
 		}
 		if (!towed) return;
 		ride.towedDistance += moved;
@@ -213,6 +225,13 @@ public final class Rides {
 			ride.longTowAwarded = true;
 			Awards.longTow(player);
 		}
+	}
+
+	private static void skim(ServerPlayer player, Ride ride) {
+		boolean afloat = ride.towed || ride.afloat && player.getKnownMovement().horizontalDistance() > SINKING_SPEED;
+		if (afloat) ride.wake.lay(player, Tow.ticksOfLag(player));
+		else if (ride.afloat) ride.wake.lift(player);
+		ride.afloat = afloat;
 	}
 
 	/**
@@ -240,11 +259,18 @@ public final class Rides {
 		ride.landed = true;
 	}
 
-	private static void dust(ServerPlayer player, BlockState ground, Vec3 motion) {
+	private static void dust(ServerPlayer player, Ride ride, BlockState ground, Vec3 motion) {
 		if (ground.isAir() || !(player.level() instanceof ServerLevel level)) return;
 		// Behind the rider, where the shield's trailing edge scrapes.
 		double x = player.getX() - motion.x * 1.5;
 		double z = player.getZ() - motion.z * 1.5;
+		if (ground.getFluidState().is(FluidTags.WATER)) {
+			level.sendParticles(ParticleTypes.SPLASH, x, player.getY() + 0.1, z, 8, 0.25, 0.05, 0.25, 0.1);
+			if (ride.groundTicks % SWISH_EVERY_TICKS == 0) {
+				level.playSound(null, x, player.getY(), z, SoundEvents.PLAYER_SWIM, SoundSource.PLAYERS, 0.25F, 1.2F);
+			}
+			return;
+		}
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground),
 			x, player.getY() + 0.1, z, 3, 0.2, 0.05, 0.2, 0.05);
 	}
@@ -259,12 +285,12 @@ public final class Rides {
 	}
 
 	/**
-	 * Whether riding over this block costs the shield anything. Sand, snow and ice are free, and ice
+	 * Whether riding over this block costs the shield anything. Water, sand, snow and ice are free, and ice
 	 * means the whole family: vanilla's ice tag holds packed ice bricks but not the slabs, stairs and
 	 * walls cut from them, which slide just the same under a shield.
 	 */
 	public static boolean scrapes(BlockState ground) {
-		return !(ground.is(BlockTags.SAND) || ground.is(BlockTags.SNOW) || ground.is(BlockTags.ICE)
+		return !(ground.getFluidState().is(FluidTags.WATER) || ground.is(BlockTags.SAND) || ground.is(BlockTags.SNOW) || ground.is(BlockTags.ICE)
 			|| ground.is(Blocks.PACKED_ICE_BRICK_SLAB) || ground.is(Blocks.PACKED_ICE_BRICK_STAIRS)
 			|| ground.is(Blocks.PACKED_ICE_BRICK_WALL));
 	}

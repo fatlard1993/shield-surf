@@ -43,11 +43,11 @@ import net.minecraft.world.phys.Vec3;
 public final class BehindAHorse implements FabricClientGameTest {
 	/** The pace of the fastest horse the game breeds, blocks a tick. */
 	private static final double GALLOP = 0.71;
-	private static final float EAST = -90;
+	static final float EAST = -90;
 	private static final int LANE = 24;
 
 	/** A player with nobody behind them who can sit a horse, which Fabric's own FakePlayer refuses to. */
-	private static final class StandIn extends ServerPlayer {
+	static final class StandIn extends ServerPlayer {
 		StandIn(ServerLevel level, GameProfile profile) {
 			super(level.getServer(), level, profile, ClientInformation.createDefault());
 			connection = new FakePlayerPacketListener(this);
@@ -319,7 +319,7 @@ public final class BehindAHorse implements FabricClientGameTest {
 	}
 
 	/** The way in, by the player's own keys: jump, and the shield up while in the air. Looking over the horse, not at it. */
-	private static void raise(Smoke.Session session) {
+	static void raise(Smoke.Session session) {
 		session.onServer(server -> {
 			ServerPlayer player = session.player();
 			player.getInventory().removeItem(player.getInventory().getSelectedSlot(), 64);
@@ -333,16 +333,16 @@ public final class BehindAHorse implements FabricClientGameTest {
 			+ " ground=" + session.player().onGround()));
 	}
 
-	private static void lower(Smoke.Session session) {
+	static void lower(Smoke.Session session) {
 		session.context().getInput().releaseKey(options -> options.keyUse);
 		session.waitTicks(5);
 	}
 
-	private static boolean riding(Smoke.Session session) {
+	static boolean riding(Smoke.Session session) {
 		return Rides.riding(session.player().getUUID());
 	}
 
-	private static void fill(MinecraftServer server, BlockPos from, BlockPos to, Block block) {
+	static void fill(MinecraftServer server, BlockPos from, BlockPos to, Block block) {
 		for (BlockPos pos : BlockPos.betweenClosed(from, to)) server.overworld().setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
 	}
 
