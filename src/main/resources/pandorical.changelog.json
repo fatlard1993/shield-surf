@@ -4,6 +4,11 @@
 	],
 	"group": "Getting around",
 	"versions": {
+		"1.0.12": [
+			"Hold a lead on a horse somebody else is riding and it tows you along on your shield, over one-block rises too; sneak to let go.",
+			"On a lead your shield skims over water: be towed behind a boat somebody else is rowing, or a Big Boats ship by a fence at her stern.",
+			"A player whose connection drops while riding a shield is taken off it safely, where it could be done while the world was busy elsewhere."
+		],
 		"1.0.7": [
 			"Packed ice brick slabs, stairs and walls ride free of wear, like the bricks and the rest of the ice."
 		],
