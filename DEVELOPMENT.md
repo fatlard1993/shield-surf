@@ -18,6 +18,16 @@ The shield under the rider is an item display riding the player, so the client k
 
 The one thing the server does move is the kick on landing: each block dropped since take-off adds speed along the direction of travel, sent as a single velocity packet. That is what makes a slope faster than the flat.
 
+### The tow
+
+A lead is the game's own, tied and snapped by its rules; `Tow` only looks for a horse on one with another player in control of it. A ridden horse is moved by its rider's client, so the game's own leash pull never reaches it, and the lead is made to work the other way round: each tick the server sends the shield rider a small push toward the horse.
+
+- **The push is added, not set.** `ClientboundAddEntityMotionPacket` adds to the movement the rider's client already has. The usual velocity packet replaces it, up and down included, with figures as old as the connection's lag: a hop dies in the air and a fall floats.
+- **The push counts what is on its way.** The server sees the rider late and its pushes land late, and a spring that ignores that swings wider and wider from about 150 ms of lag. `Towline` first plays forward the pushes sent and not yet seen, as many as the rider's ping says. `TowlineTest` plays whole rides out at up to 300 ms.
+- **Step height goes to a horse's** while towed, and back to zero when the lead is let go.
+
+Lead Line's leads run from a post, never to a horse, so the two mods do not meet over one lead.
+
 ## Checking a build
 
-`./gradlew build` compiles. `xvfb-run -a ./gradlew runClientGameTest -Ptest.level=full` launches a client off-screen, joins a world, and has the player raise a shield in the air: the test checks the ride begins with the boards under the player (one of them on the player's own client), that standing still ends it, and that lowering the shield ends it, boards and all.
+`./gradlew test` checks the tow's sums. `./gradlew build` compiles. `xvfb-run -a ./gradlew runClientGameTest -Ptest.level=full` launches a client off-screen, joins a world, and has the player raise a shield in the air: the test checks the ride begins with the boards under the player (one of them on the player's own client), that standing still ends it, and that lowering the shield ends it, boards and all. `BehindAHorse` ties a lead to a ridden horse and is towed over rises, let go, stopped by a wall and by lava, and checks the horse gallops no slower for it. `mc-test --full shield-surf lead-line` runs it with Lead Line loaded.

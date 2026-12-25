@@ -10,10 +10,26 @@ Ride a shield down a hill, the way Link does. Jump, raise your shield while you 
 
 - **Any shield** will do, in either hand: anything that blocks a hit can be ridden.
 - **Slopes are the point.** Every block you drop adds speed, so a hillside carries you faster and faster, up to about three times a sprint. Flat ground gives nothing back and bleeds the speed off in a second or two.
-- **You cannot ride uphill.** A rise is a wall while you are on the shield; you stop against it and step off.
+- **You cannot ride uphill** on your own. A rise is a wall while you are on the shield; you stop against it and step off. Behind a horse is another matter.
 - **Hop while you ride.** A jump keeps the shield under you, and a jump off a ledge lands with the ledge's worth of speed.
 - **The shield is under your feet** from the moment the ride begins: look down and you are standing on it, face up, pointed the way you are going. Everyone watching sees it too, with you crouched on top.
-- **Water ends the ride**, and so does standing still on the shield for half a second.
+- **Water ends the ride**, and so does standing still on the shield for half a second, unless you are waiting on a horse.
+
+## Behind a horse
+
+On the flat, get a tow. Somebody else rides the horse; you tie a lead to it and hold on.
+
+![A rider crouched on a shield, holding a lead tied to the saddled horse trotting ahead across open snow](screenshots/towed.jpg)
+
+1. Click a horse, donkey or mule with a **lead**, with its rider already in the saddle or before they get on. Anything of the horse's kind that takes a saddle and a rider will do.
+2. Let it walk a few blocks ahead, then **jump and raise your shield**, looking past the horse: a click on the horse itself unties the lead. You can wait on the shield for it to set off.
+3. The lead goes taut at about five blocks and draws you along at the horse's pace, round corners and all.
+
+- **One-block rises are no trouble** on the lead: you go up whatever the horse steps up. A higher one stops you, unless you hop it.
+- **Sneak to let go.** The lead comes back to you and you coast to a stop. Lowering the shield stops you much sooner, with the lead still in hand.
+- **The horse never feels you**, and at a gallop the lead holds. Get stuck behind a wall and it snaps at twelve blocks, as any lead does.
+- **Pick your line.** The lead pulls you straight at the horse, so on a corner you cut inside it, over whatever is there. Water and lava end the ride, and a cliff hurts as much as it ever did.
+- **A horse nobody is riding** tows nobody.
 
 ## Wear
 
@@ -22,6 +38,7 @@ Riding costs the shield a point of durability every half second on hard ground, 
 ## Advancements
 
 - **Shield Surfer**: ride a shield forty blocks without stopping.
+- **Sleigh Ride**: be towed a hundred blocks behind a horse in one ride.
 - **Worn Through**: ride a shield until there is nothing left of it.
 
 ## For server owners

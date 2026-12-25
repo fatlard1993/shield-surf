@@ -28,7 +28,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>A ride begins the tick a player is in the air with a shield raised, and lasts while the shield
  * stays up and they keep moving. The player's own client moves them, so the ride is built out of
  * the three movement attributes the server syncs to it: friction, step height and air drag. Nothing
- * here moves a player directly except the kick on landing, which is one velocity packet.
+ * here moves a player directly except the kick on landing, which is one velocity packet, and the pull
+ * of a lead tied to a ridden horse: see {@link Tow}.
  */
 public final class Rides {
 	private Rides() {}
@@ -41,6 +42,9 @@ public final class Rides {
 	/** No stepping up. A rise is a wall, so a slope is only ever ridden down. */
 	private static final AttributeModifier NO_STEP =
 		new AttributeModifier(RIDING, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+	/** Behind a horse, as high a step as the horse takes, or every rise it trots over would stop the rider dead. */
+	private static final AttributeModifier HORSE_STEP =
+		new AttributeModifier(RIDING, 0.4, AttributeModifier.Operation.ADD_VALUE);
 	/** Thinner air, so a hop or a drop keeps most of its speed instead of losing a tenth a tick. */
 	private static final AttributeModifier THIN_AIR =
 		new AttributeModifier(RIDING, -0.65, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
@@ -60,6 +64,8 @@ public final class Rides {
 	private static final double HARD_LANDING = 1.5;
 	/** One ride this long earns the advancement. */
 	private static final double LONG_RIDE = 40.0;
+	/** Towed this far in one ride earns the other. */
+	private static final double LONG_TOW = 100.0;
 
 	private static final class Ride {
 		boolean wasOnGround;
@@ -74,6 +80,10 @@ public final class Rides {
 		int groundTicks;
 		double distance;
 		boolean longRideAwarded;
+		final Tow tow = new Tow();
+		boolean towed;
+		double towedDistance;
+		boolean longTowAwarded;
 		Vec3 lastPos;
 	}
 
@@ -152,12 +162,15 @@ public final class Rides {
 
 	private static void step(ServerPlayer player, Ride ride) {
 		Vec3 pos = player.position();
-		ride.distance += Math.hypot(pos.x - ride.lastPos.x, pos.z - ride.lastPos.z);
+		double moved = Math.hypot(pos.x - ride.lastPos.x, pos.z - ride.lastPos.z);
+		ride.distance += moved;
 		ride.lastPos = pos;
 		if (!ride.longRideAwarded && ride.distance >= LONG_RIDE) {
 			ride.longRideAwarded = true;
 			Awards.longRide(player);
 		}
+
+		tow(player, ride, moved);
 
 		Boards.follow(player, player.getKnownMovement(), player.getUseItem());
 
@@ -171,7 +184,9 @@ public final class Rides {
 			Vec3 motion = player.getKnownMovement();
 			double speed = Math.hypot(motion.x, motion.z);
 			if (speed < CRAWL) {
-				if (++ride.still > STILL_TICKS) {
+				// On a lead they may wait on the shield for the horse to set off.
+				if (ride.towed) ride.still = 0;
+				else if (++ride.still > STILL_TICKS) {
 					end(player);
 					return;
 				}
@@ -183,6 +198,21 @@ public final class Rides {
 			}
 		}
 		ride.wasOnGround = onGround;
+	}
+
+	private static void tow(ServerPlayer player, Ride ride, double moved) {
+		boolean towed = ride.tow.haul(player);
+		if (towed != ride.towed) {
+			ride.towed = towed;
+			release(player, Attributes.STEP_HEIGHT);
+			hold(player, Attributes.STEP_HEIGHT, towed ? HORSE_STEP : NO_STEP);
+		}
+		if (!towed) return;
+		ride.towedDistance += moved;
+		if (!ride.longTowAwarded && ride.towedDistance >= LONG_TOW) {
+			ride.longTowAwarded = true;
+			Awards.longTow(player);
+		}
 	}
 
 	/**

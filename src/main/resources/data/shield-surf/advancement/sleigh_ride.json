@@ -1,0 +1,18 @@
+{
+  "parent": "shield-surf:shield_surfer",
+  "display": {
+    "icon": {
+      "id": "minecraft:lead"
+    },
+    "title": "Sleigh Ride",
+    "description": "Ride a shield a hundred blocks behind somebody else's horse, on a lead",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "towed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

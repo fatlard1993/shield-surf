@@ -13,6 +13,10 @@ public final class Awards {
 		award(player, "shield_surfer");
 	}
 
+	public static void longTow(ServerPlayer player) {
+		award(player, "sleigh_ride");
+	}
+
 	public static void wornThrough(ServerPlayer player) {
 		award(player, "worn_through");
 	}

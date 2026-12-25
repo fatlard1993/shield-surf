@@ -11,21 +11,26 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The picture for the readme and the mod page: a rider crouched on a shield partway down a hillside,
- * seen from the side as everyone watching a ride sees one.
+ * The pictures for the readme and the mod page: a rider crouched on a shield partway down a hillside,
+ * seen from the side as everyone watching a ride sees one, and the same rider towed behind a horse.
  *
  * <p>The test's one player is the camera, and a camera cannot watch itself from the side. So the
  * rider is a mannequin crouched as a rider crouches, and the board under it is the one this mod lays
@@ -40,6 +45,7 @@ public final class Showcase implements FabricClientGameTest {
 	private static final int MIN_DROP = 10;
 	/** How high a crouching rider is drawn, which is how far down the board hangs: Boards' own figure. */
 	private static final float CROUCHING = 1.5F;
+	private static final float EAST = -90F;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -92,28 +98,7 @@ public final class Showcase implements FabricClientGameTest {
 			server.runCommand("tp @a %d %d %d".formatted((int) rider.x, (int) rider.y + 30, (int) rider.z));
 			Pictures.settle(context, connection);
 
-			server.runOnServer(s -> {
-				ServerLevel level = s.overworld();
-				Mannequin mannequin = EntityTypes.MANNEQUIN.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-				if (mannequin == null) throw new AssertionError("no mannequin");
-				mannequin.snapTo(rider.x, rider.y, rider.z, slope[3], 0F);
-				mannequin.setYHeadRot(slope[3]);
-				mannequin.setYBodyRot(slope[3]);
-				mannequin.setNoGravity(true);
-				level.addFreshEntity(mannequin);
-				s.getCommands().performPrefixedCommand(s.createCommandSourceStack(),
-					"data merge entity %s {pose:\"crouching\",hide_description:1b,immovable:1b}".formatted(mannequin.getStringUUID()));
-
-				Display.ItemDisplay board = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
-				board.setPos(rider.x, rider.y + CROUCHING, rider.z);
-				board.setYRot(slope[3]);
-				board.getSlot(0).set(new ItemStack(Items.SHIELD));
-				board.setItemTransform(ItemDisplayContext.NONE);
-				board.setBillboardConstraints(Display.BillboardConstraints.FIXED);
-				board.setTransformation(pose());
-				board.startRiding(mannequin, true, false);
-				level.addFreshEntity(board);
-			});
+			server.runOnServer(s -> sled(s, rider, slope[3]));
 			context.waitTicks(10);
 
 			// From the side and above, square to the way down, somewhere the hill does not block.
@@ -122,7 +107,91 @@ public final class Showcase implements FabricClientGameTest {
 			if (from == null) throw new AssertionError("nowhere to see the rider from");
 			Pictures.look(server, from, at);
 			Pictures.shoot(context, connection, "riding");
+
+			towed(context, server, connection);
 		}
+	}
+
+	/** The same rider on the flat, on a lead behind a horse somebody else is riding, across open snow. */
+	private static void towed(ClientGameTestContext context, TestServerContext server, TestServerConnection connection) {
+		BlockPos plain = server.computeOnServer(s -> {
+			ServerLevel level = s.overworld();
+			BlockPos snow = Pictures.near(level, connection.getServerPlayer().blockPosition(), "minecraft:snowy_plains");
+			return snow == null ? null : Pictures.flattest(level, snow, "minecraft:snowy_plains", 96, 16);
+		});
+		if (plain == null) throw new AssertionError("no snowy plain to be towed across");
+		server.runCommand("tp @a %d %d %d".formatted(plain.getX(), plain.getY() + 20, plain.getZ()));
+		Pictures.settle(context, connection);
+
+		Vec3[] at = server.computeOnServer(s -> {
+			ServerLevel level = s.overworld();
+			Pictures.clearAround(level, plain, 14, 12);
+			// Which takes the snow up with the grass, so it is laid again, and the way they go made level.
+			int floor = Pictures.ground(level, plain.getX(), plain.getZ()).getY();
+			for (BlockPos column : BlockPos.betweenClosed(plain.offset(-14, 0, -14), plain.offset(14, 0, 14))) {
+				boolean track = Math.abs(column.getX() - plain.getX()) <= 9 && Math.abs(column.getZ() - plain.getZ()) <= 4;
+				if (track) {
+					for (int y = floor; y < floor + 6; y++) level.setBlockAndUpdate(column.atY(y), Blocks.AIR.defaultBlockState());
+					for (int y = floor - 3; y < floor; y++) level.setBlockAndUpdate(column.atY(y), Blocks.GRASS_BLOCK.defaultBlockState());
+				}
+				BlockPos top = Pictures.ground(level, column.getX(), column.getZ());
+				if (level.getBlockState(top).isAir() && Blocks.SNOW.defaultBlockState().canSurvive(level, top)) level.setBlockAndUpdate(top, Blocks.SNOW.defaultBlockState());
+			}
+			Vec3 sled = Vec3.atBottomCenterOf(Pictures.ground(level, plain.getX() - 3, plain.getZ()));
+			Vec3 ahead = Vec3.atBottomCenterOf(Pictures.ground(level, plain.getX() + 2, plain.getZ()));
+			Mannequin rider = sled(s, sled, EAST);
+
+			Horse horse = EntityTypes.HORSE.create(level, EntitySpawnReason.COMMAND);
+			if (horse == null) throw new AssertionError("no horse");
+			horse.snapTo(ahead.x, ahead.y, ahead.z, EAST, 0F);
+			horse.setYHeadRot(EAST);
+			horse.setYBodyRot(EAST);
+			horse.setNoAi(true);
+			horse.setTamed(true);
+			horse.setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
+			level.addFreshEntity(horse);
+			mannequin(s, ahead, EAST, "standing").startRiding(horse, true, false);
+			horse.setLeashedTo(rider, true);
+			return new Vec3[] {sled, ahead};
+		});
+		context.waitTicks(40);
+
+		Vec3 middle = at[0].add(at[1]).scale(0.5).add(0, 1, 0);
+		Vec3 from = server.computeOnServer(s -> Pictures.vantage(s.overworld(), middle, 6, 1.5, 0));
+		if (from == null) throw new AssertionError("nowhere to see the tow from");
+		Pictures.look(server, from, middle);
+		Pictures.settle(context, connection);
+		Pictures.shoot(context, connection, "towed");
+	}
+
+	/** Somebody crouched on a shield at a spot, as everyone watching a ride sees them. */
+	private static Mannequin sled(MinecraftServer server, Vec3 at, float yaw) {
+		ServerLevel level = server.overworld();
+		Mannequin rider = mannequin(server, at, yaw, "crouching");
+		Display.ItemDisplay board = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
+		board.setPos(at.x, at.y + CROUCHING, at.z);
+		board.setYRot(yaw);
+		board.getSlot(0).set(new ItemStack(Items.SHIELD));
+		board.setItemTransform(ItemDisplayContext.NONE);
+		board.setBillboardConstraints(Display.BillboardConstraints.FIXED);
+		board.setTransformation(pose());
+		board.startRiding(rider, true, false);
+		level.addFreshEntity(board);
+		return rider;
+	}
+
+	private static Mannequin mannequin(MinecraftServer server, Vec3 at, float yaw, String pose) {
+		ServerLevel level = server.overworld();
+		Mannequin mannequin = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.COMMAND);
+		if (mannequin == null) throw new AssertionError("no mannequin");
+		mannequin.snapTo(at.x, at.y, at.z, yaw, 0F);
+		mannequin.setYHeadRot(yaw);
+		mannequin.setYBodyRot(yaw);
+		mannequin.setNoGravity(true);
+		level.addFreshEntity(mannequin);
+		server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
+			"data merge entity %s {pose:\"%s\",hide_description:1b,immovable:1b}".formatted(mannequin.getStringUUID(), pose));
+		return mannequin;
 	}
 
 	/** The board's pose under a crouching rider, as the mod poses it for onlookers. */
