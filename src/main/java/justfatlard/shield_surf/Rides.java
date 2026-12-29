@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -104,6 +105,9 @@ public final class Rides {
 
 	public static void tick(MinecraftServer server) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			// Asking what is under somebody over land still being made holds the server until it is. The ride goes on when it is there.
+			BlockPos at = player.blockPosition();
+			if (player.level().getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4) == null) continue;
 			Ride ride = rides.get(player.getUUID());
 			if (ride == null) {
 				if (shieldUp(player) && !player.onGround() && fit(player)) begin(player);
