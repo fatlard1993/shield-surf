@@ -4,7 +4,7 @@ For what the mod is and how it plays, see [README.md](README.md).
 
 ## Installation
 
-Install server-side alongside its declared dependencies (see `fabric.mod.json`); connecting clients need nothing, not even Pandorical, though a Pandorical client gets the settings page. Version targets live in `gradle.properties` (Minecraft, loader, Fabric API) and `fabric.mod.json` (Java).
+Install server-side alongside its declared dependencies (see `fabric.mod.json`); connecting Java games need Pandorical and nothing else, and get the settings page from it. Version targets live in `gradle.properties` (Minecraft, loader, Fabric API) and `fabric.mod.json` (Java).
 
 ## How the ride is built
 
