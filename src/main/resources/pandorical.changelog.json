@@ -4,6 +4,9 @@
 	],
 	"group": "Getting around",
 	"versions": {
+		"1.0.14": [
+			"Riding a shield fast into new land no longer stops the server."
+		],
 		"1.0.13": [
 			"A hillside carries you faster and faster on your shield, as it was always meant to, where the ride slowed to a stop."
 		],
