@@ -1,11 +1,14 @@
 package justfatlard.shield_surf;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.mojang.math.Transformation;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
@@ -56,9 +59,16 @@ public final class Boards {
 	private static final Map<UUID, Pair> boards = new ConcurrentHashMap<>();
 	private static final Map<Entity, Viewers> viewers = new ConcurrentHashMap<>();
 
+	/** Boards read back from disk, taken away at the end of the tick: not while the world is still taking them in. */
+	private static final List<Entity> strays = new ArrayList<>();
+
 	public static void register() {
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-			if (isBoard(entity) && !viewers.containsKey(entity)) entity.discard();
+			if (isBoard(entity) && !viewers.containsKey(entity)) strays.add(entity);
+		});
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			strays.forEach(Entity::discard);
+			strays.clear();
 		});
 	}
 
@@ -118,6 +128,7 @@ public final class Boards {
 			discard(pair.seen);
 		});
 		boards.clear();
+		strays.clear();
 	}
 
 	private static boolean lost(Display.ItemDisplay board, ServerPlayer player) {
