@@ -4,6 +4,9 @@
 	],
 	"group": "Getting around",
 	"versions": {
+		"1.0.15": [
+			"A board left behind by a stop no longer risks the server as its land loads."
+		],
 		"1.0.14": [
 			"Riding a shield fast into new land no longer stops the server."
 		],
