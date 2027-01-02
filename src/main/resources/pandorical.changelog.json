@@ -4,6 +4,9 @@
 	],
 	"group": "Getting around",
 	"versions": {
+		"1.0.16": [
+			"The shield you ride is under your feet and no longer in your hand as well."
+		],
 		"1.0.15": [
 			"A board left behind by a stop no longer risks the server as its land loads."
 		],
