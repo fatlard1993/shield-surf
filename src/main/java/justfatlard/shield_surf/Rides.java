@@ -152,6 +152,7 @@ public final class Rides {
 		ride.lastPos = player.position();
 		rides.put(player.getUUID(), ride);
 		Boards.lay(player, player.getUseItem());
+		Hands.empty(player);
 	}
 
 	private static void end(ServerPlayer player) {
@@ -159,6 +160,7 @@ public final class Rides {
 		if (ride == null) return;
 		ride.wake.lift(player);
 		Boards.lift(player);
+		Hands.fill(player);
 		release(player, Attributes.FRICTION_MODIFIER);
 		release(player, Attributes.STEP_HEIGHT);
 		release(player, Attributes.AIR_DRAG_MODIFIER);

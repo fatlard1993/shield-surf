@@ -24,7 +24,10 @@ public class ShieldSurf implements ModInitializer {
 
 		Boards.register();
 		ServerTickEvents.END_SERVER_TICK.register(Rides::tick);
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> Boards.clear());
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			Boards.clear();
+			Hands.clear();
+		});
 		// Not DISCONNECT, which can come on the network's thread: getting off takes boards out of the world.
 		ServerPlayerEvents.LEAVE.register(Rides::forget);
 
